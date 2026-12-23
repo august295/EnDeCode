@@ -1,0 +1,166 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  linux-x64:
+    name: Build Linux amd64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: >
+          cmake -B build_linux -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_VCPKG=ON
+          -DBUILD_TEST=ON
+
+      - name: Build
+        run: cmake --build build_linux --parallel
+
+      - name: Package
+        run: |
+          set -e
+          PKG=endecode-linux-amd64
+          mkdir -p dist/$PKG/bin dist/$PKG/include
+          cp build_linux/bin/endecodeTool dist/$PKG/bin/
+          cp build_linux/bin/libendecode.so* dist/$PKG/bin/
+          cp resources/oid.json dist/$PKG/bin/
+          cp -r include/endecode dist/$PKG/include/
+          tar -C dist -czf dist/$PKG.tar.gz $PKG
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-amd64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  linux-arm64:
+    name: Build Linux arm64
+    # ubuntu-24.04-arm 对公共仓库免费；如果仓库为私有，删除此 job
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: >
+          cmake -B build_linux -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_VCPKG=ON
+          -DBUILD_TEST=ON
+
+      - name: Build
+        run: cmake --build build_linux --parallel
+
+      - name: Package
+        run: |
+          set -e
+          PKG=endecode-linux-arm64
+          mkdir -p dist/$PKG/bin dist/$PKG/include
+          cp build_linux/bin/endecodeTool dist/$PKG/bin/
+          cp build_linux/bin/libendecode.so* dist/$PKG/bin/
+          cp resources/oid.json dist/$PKG/bin/
+          cp -r include/endecode dist/$PKG/include/
+          tar -C dist -czf dist/$PKG.tar.gz $PKG
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-arm64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Build Windows ${{ matrix.arch }}
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            preset: x64-vs2022
+            build_dir: build
+            artifact: windows-x64
+          - arch: x86
+            preset: x86-vs2022
+            build_dir: build_win32
+            artifact: windows-x86
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: cmake --build ${{ matrix.build_dir }} --config Release --parallel
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pkg = "endecode-${{ matrix.artifact }}"
+          New-Item -ItemType Directory -Force "dist/$pkg/bin", "dist/$pkg/lib", "dist/$pkg/include" | Out-Null
+          Copy-Item "${{ matrix.build_dir }}/bin/endecodeTool.exe" "dist/$pkg/bin/"
+          Copy-Item "${{ matrix.build_dir }}/bin/endecode.dll" "dist/$pkg/bin/"
+          Copy-Item "${{ matrix.build_dir }}/bin/gmp-10.dll" "dist/$pkg/bin/"
+          Copy-Item resources/oid.json "dist/$pkg/bin/"
+          Copy-Item "${{ matrix.build_dir }}/lib/endecode.lib" "dist/$pkg/lib/"
+          Copy-Item -Recurse include/endecode "dist/$pkg/include/"
+          Compress-Archive -Path "dist/$pkg" -DestinationPath "dist/$pkg.zip"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [linux-x64, linux-arm64, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -e
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* -R "$REPO" --clobber
+          else
+            gh release create "$TAG" artifacts/* -R "$REPO" --title "$TAG" --generate-notes
+          fi
