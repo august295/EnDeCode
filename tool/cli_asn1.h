@@ -108,14 +108,18 @@ inline std::string HandleAsn1Content(const std::string& content)
     }
     else
     {
-        size_t begin_pos = content.find(PEM_CERT_BEGIN);
-        size_t end_pos   = content.find(PEM_CERT_END);
-        if (begin_pos == std::string::npos || end_pos == std::string::npos || begin_pos > end_pos)
+        size_t      begin_pos = content.find(PEM_CERT_BEGIN);
+        size_t      end_pos   = content.find(PEM_CERT_END);
+        std::string base64;
+        if (begin_pos != std::string::npos && end_pos != std::string::npos && begin_pos < end_pos)
         {
-            return "";
+            begin_pos += strlen(PEM_CERT_BEGIN);
+            base64 = content.substr(begin_pos, end_pos - begin_pos);
         }
-        begin_pos += strlen(PEM_CERT_BEGIN);
-        std::string base64 = content.substr(begin_pos, end_pos - begin_pos);
+        else
+        {
+            base64 = content;
+        }
         // 清除空格和换行
         std::string cleaned;
         for (char c : base64)

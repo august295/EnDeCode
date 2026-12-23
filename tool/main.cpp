@@ -19,7 +19,6 @@ int main(int argc, char** argv)
 #endif
 
     CLI::App app{"App description"};
-    argv = app.ensure_utf8(argv);
 
     CLI::App*  codec = app.add_subcommand("codec", "encoders/decoders");
     Base64Algo base64Algo;
