@@ -39,12 +39,8 @@ jobs:
         run: |
           set -e
           PKG=endecode-linux-amd64
-          mkdir -p dist/$PKG/bin dist/$PKG/include
-          cp build_linux/bin/endecodeTool dist/$PKG/bin/
-          cp build_linux/bin/libendecode.so* dist/$PKG/bin/
-          cp resources/oid.json dist/$PKG/bin/
-          cp -r include/endecode dist/$PKG/include/
-          tar -C dist -czf dist/$PKG.tar.gz $PKG
+          cmake --install build_linux --prefix "dist/$PKG"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -78,12 +74,8 @@ jobs:
         run: |
           set -e
           PKG=endecode-linux-arm64
-          mkdir -p dist/$PKG/bin dist/$PKG/include
-          cp build_linux/bin/endecodeTool dist/$PKG/bin/
-          cp build_linux/bin/libendecode.so* dist/$PKG/bin/
-          cp resources/oid.json dist/$PKG/bin/
-          cp -r include/endecode dist/$PKG/include/
-          tar -C dist -czf dist/$PKG.tar.gz $PKG
+          cmake --install build_linux --prefix "dist/$PKG"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -125,13 +117,8 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $pkg = "endecode-${{ matrix.artifact }}"
-          New-Item -ItemType Directory -Force "dist/$pkg/bin", "dist/$pkg/lib", "dist/$pkg/include" | Out-Null
-          Copy-Item "${{ matrix.build_dir }}/bin/endecodeTool.exe" "dist/$pkg/bin/"
-          Copy-Item "${{ matrix.build_dir }}/bin/endecode.dll" "dist/$pkg/bin/"
-          Copy-Item "${{ matrix.build_dir }}/bin/gmp-10.dll" "dist/$pkg/bin/"
-          Copy-Item resources/oid.json "dist/$pkg/bin/"
-          Copy-Item "${{ matrix.build_dir }}/lib/endecode.lib" "dist/$pkg/lib/"
-          Copy-Item -Recurse include/endecode "dist/$pkg/include/"
+          cmake --install ${{ matrix.build_dir }} --config Release --prefix "dist/$pkg"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Compress-Archive -Path "dist/$pkg" -DestinationPath "dist/$pkg.zip"
 
       - name: Upload artifact

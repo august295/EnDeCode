@@ -114,3 +114,42 @@ vcpkg install gmp
 
 - [x] ASN1
 
+
+## 4. 作为 CMake 包引入
+
+### 4.1. find_package
+
+Release 产物（`endecode-*.zip` / `endecode-*.tar.gz`）解压后即为安装目录，包含头文件、库、`endecodeTool` 及 CMake 配置文件：
+
+```cmake
+find_package(endecode 1.0 CONFIG REQUIRED)
+target_link_libraries(app PRIVATE endecode::endecode)
+```
+
+```shell
+cmake -B build -DCMAKE_PREFIX_PATH=/path/to/endecode-linux-amd64
+```
+
+也可以从源码构建并安装：
+
+```shell
+cmake -B build_linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_VCPKG=ON
+cmake --build build_linux
+cmake --install build_linux --prefix /path/to/install
+```
+
+### 4.2. FetchContent
+
+```cmake
+include(FetchContent)
+set(BUILD_VCPKG ON CACHE BOOL "" FORCE)
+set(BUILD_TEST OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(endecode
+    GIT_REPOSITORY https://github.com/august295/EnDeCode.git
+    GIT_TAG v1.0.0
+    GIT_SUBMODULES_RECURSE TRUE
+)
+FetchContent_MakeAvailable(endecode)
+
+target_link_libraries(app PRIVATE endecode::endecode)
+```

@@ -1,3 +1,23 @@
 @PACKAGE_INIT@
 
+# 随包分发的 GMP（endecode 公开头文件依赖 gmp.h）
+if(NOT TARGET vcpkg-export::gmp)
+    if(WIN32)
+        add_library(vcpkg-export::gmp SHARED IMPORTED)
+        set_target_properties(vcpkg-export::gmp PROPERTIES
+            IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_BINDIR@/gmp-10.dll"
+            IMPORTED_IMPLIB "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@/gmp.lib"
+            INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_INCLUDEDIR@"
+        )
+    else()
+        add_library(vcpkg-export::gmp STATIC IMPORTED)
+        set_target_properties(vcpkg-export::gmp PROPERTIES
+            IMPORTED_LOCATION "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@/libgmp.a"
+            INTERFACE_INCLUDE_DIRECTORIES "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_INCLUDEDIR@"
+        )
+    endif()
+endif()
+
 include("${CMAKE_CURRENT_LIST_DIR}/endecodeTargets.cmake")
+
+check_required_components(endecode)

@@ -9,6 +9,14 @@ endif()
 
 target_link_libraries(${ProjectName} vcpkg-export::gmp)
 
+# 供构建树/FetchContent 消费方使用的头文件目录
+target_include_directories(${ProjectName} PUBLIC
+    $<BUILD_INTERFACE:${ROOT_DIR}/include>
+)
+
+# 统一消费方目标名
+add_library(endecode::endecode ALIAS ${ProjectName})
+
 if(CMAKE_HOST_SYSTEM_NAME MATCHES "Windows")
     add_custom_command(TARGET ${ProjectName} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different

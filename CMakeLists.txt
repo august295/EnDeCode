@@ -26,6 +26,9 @@ project(${UseProjectName}
     LANGUAGES CXX
 )
 
+# 安装路径规范
+include(GNUInstallDirs)
+
 if(BUILD_VCPKG)
     VCPKG_AFTER()
 endif()
@@ -100,9 +103,34 @@ set_property(TARGET "${UseProjectName}CopyTask" PROPERTY FOLDER "CMakePredefined
 
 # 安装
 if(ENDECODE_ENABLE_INSTALL)
-    include(GNUInstallDirs)
     # 头文件
     install(DIRECTORY ${ROOT_DIR}/include/${UseProjectName} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+    # 三方库 gmp（随包分发，公开头文件依赖 gmp.h）
+    if(BUILD_VCPKG AND GMP_ROOT)
+        install(FILES
+            "${GMP_ROOT}/include/gmp.h"
+            "${GMP_ROOT}/include/gmpxx.h"
+            DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+        )
+        if(WIN32)
+            install(FILES
+                "${GMP_ROOT}/bin/gmp-10.dll"
+                "${GMP_ROOT}/bin/gmpxx-4.dll"
+                DESTINATION ${CMAKE_INSTALL_BINDIR}
+            )
+            install(FILES
+                "${GMP_ROOT}/lib/gmp.lib"
+                "${GMP_ROOT}/lib/gmpxx.lib"
+                DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            )
+        else()
+            install(FILES
+                "${GMP_ROOT}/lib/libgmp.a"
+                "${GMP_ROOT}/lib/libgmpxx.a"
+                DESTINATION ${CMAKE_INSTALL_LIBDIR}
+            )
+        endif()
+    endif()
     # 库文件
     install(TARGETS ${UseProjectName}
         EXPORT ${UseProjectName}Targets
