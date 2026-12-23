@@ -22,7 +22,7 @@ endif(BUILD_VCPKG)
 # 项目名称
 set(UseProjectName "endecode")
 project(${UseProjectName}
-    VERSION 0.0.0.1
+    VERSION 1.0.0
     LANGUAGES CXX
 )
 

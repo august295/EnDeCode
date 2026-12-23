@@ -14,9 +14,10 @@
                 "strategy": "external"
             },
             "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
                 "CMAKE_BUILD_TYPE": "Release",
                 "BUILD_VCPKG": "ON",
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+                "BUILD_TEST": "ON"
             }
         },
         {
@@ -29,7 +30,8 @@
                 "strategy": "set"
             },
             "cacheVariables": {
-                "BUILD_VCPKG": "ON"
+                "BUILD_VCPKG": "ON",
+                "BUILD_TEST": "ON"
             }
         },
         {
@@ -42,7 +44,8 @@
                 "strategy": "set"
             },
             "cacheVariables": {
-                "BUILD_VCPKG": "ON"
+                "BUILD_VCPKG": "ON",
+                "BUILD_TEST": "ON"
             }
         }
     ]
